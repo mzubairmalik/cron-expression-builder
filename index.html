@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cron Expression Builder &amp; Explainer — FreeOpenSourceTools.com</title>
+<meta name="description" content="Build a five-field cron expression, read it back in plain English, check it for errors and see its next five run times in your own timezone. Free, private, runs in your browser.">
+<style>
+:root{--navy:#0F2A44;--teal:#0E7490;--bg:#f4f7fa;--card:#fff;--ink:#16283c;--muted:#52677c;--line:#d5e0ea;--good:#166534;--warn:#92400e;--bad:#991b1b;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--teal)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+header{background:var(--navy);color:#fff;border-radius:var(--radius);padding:28px 24px;margin-bottom:18px}
+header h1{margin:0 0 8px;font-size:1.7rem;line-height:1.25}
+header p{margin:0 0 8px;color:#dbe8f2}
+.badge{display:inline-block;background:var(--teal);color:#fff;border-radius:999px;padding:3px 12px;font-size:.85rem;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:18px}
+h2{color:var(--navy);margin-top:0;font-size:1.25rem}
+h3{color:var(--navy)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}header h1{font-size:1.35rem}}
+label{display:block;font-weight:600;margin-bottom:6px}
+.hint{font-size:.88rem;color:var(--muted);margin:4px 0 0}
+.error{font-size:.88rem;color:var(--bad);font-weight:600;margin:4px 0 0}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff;color:var(--ink)}
+input[aria-invalid="true"]{border-color:var(--bad);outline:2px solid #f3c2c2}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 16px}
+legend{font-weight:700;color:var(--navy);padding:0 6px}
+button{background:var(--teal);color:#fff;border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:var(--navy)}
+button:disabled{background:#8aa5b8;cursor:not-allowed}
+.expr-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.expr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.35rem;font-weight:700;color:var(--navy);background:#eef6f9;border:1px solid var(--line);border-radius:11px;padding:12px 16px;overflow-wrap:anywhere}
+.verdict{border-left:5px solid var(--teal);background:#eef6f9;padding:14px 16px;border-radius:0 10px 10px 0;margin-top:16px}
+.verdict.bad{border-color:var(--bad)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+ol.runs li{margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+th{background:var(--navy);color:#fff}
+.table-scroll{overflow-x:auto}
+textarea{min-height:96px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+footer{text-align:center;color:var(--muted);font-size:.92rem;padding-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Cron Expression Builder &amp; Explainer</h1>
+  <p>Build a five-field cron schedule field by field, read it back in plain English, check it for mistakes, and see its next five run times in your own timezone. Or paste an expression you already have and have it explained.</p>
+  <span class="badge">Runs entirely in your browser — nothing is uploaded</span>
+</header>
+
+<main>
+<section class="card" aria-labelledby="tool-h">
+  <h2 id="tool-h">Build your schedule</h2>
+
+  <fieldset>
+    <legend>Start from a common preset (optional)</legend>
+    <label for="preset">Common schedules</label>
+    <select id="preset">
+      <option value="custom">Custom — set the fields yourself</option>
+      <option value="* * * * *">Every minute</option>
+      <option value="*/15 * * * *">Every 15 minutes</option>
+      <option value="0 * * * *">Hourly, on the hour</option>
+      <option value="0 0 * * *">Daily at midnight</option>
+      <option value="0 9 * * 1-5" selected>Weekdays at 09:00</option>
+      <option value="0 0 * * 0">Weekly, Sunday at midnight</option>
+      <option value="0 0 1 * *">Monthly, on the 1st at midnight</option>
+    </select>
+    <p class="hint">Choosing a preset fills in the five fields below; you can then edit any of them.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>The five fields</legend>
+    <div class="fields">
+      <div>
+        <label for="f-minute">Minute (0–59)</label>
+        <select id="p-minute" aria-label="Minute preset">
+          <option value="*">Every minute (*)</option>
+          <option value="*/5">Every 5 minutes (*/5)</option>
+          <option value="*/15">Every 15 minutes (*/15)</option>
+          <option value="*/30">Every 30 minutes (*/30)</option>
+          <option value="0" selected>At minute 0</option>
+          <option value="0,30">At minutes 0 and 30</option>
+          <option value="custom">Custom (type below)</option>
+        </select>
+        <input id="f-minute" class="mono" type="text" value="0" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="e-minute hint-minute">
+        <p class="hint" id="hint-minute">e.g. <span class="mono">*</span>, <span class="mono">*/15</span>, <span class="mono">0,30</span>, <span class="mono">10-20</span></p>
+        <p class="error" id="e-minute" role="alert" hidden></p>
+      </div>
+      <div>
+        <label for="f-hour">Hour (0–23)</label>
+        <select id="p-hour" aria-label="Hour preset">
+          <option value="*">Every hour (*)</option>
+          <option value="*/2">Every 2 hours (*/2)</option>
+          <option value="*/6">Every 6 hours (*/6)</option>
+          <option value="0">Midnight hour (0)</option>
+          <option value="9" selected>09:00 hour (9)</option>
+          <option value="9-17">Working hours (9-17)</option>
+          <option value="custom">Custom (type below)</option>
+        </select>
+        <input id="f-hour" class="mono" type="text" value="9" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="e-hour hint-hour">
+        <p class="hint" id="hint-hour">24-hour clock: 0 is midnight, 12 is noon.</p>
+        <p class="error" id="e-hour" role="alert" hidden></p>
+      </div>
+      <div>
+        <label for="f-dom">Day of month (1–31)</label>
+        <select id="p-dom" aria-label="Day of month preset">
+          <option value="*" selected>Every day (*)</option>
+          <option value="1">1st of the month</option>
+          <option value="15">15th of the month</option>
+          <option value="1,15">1st and 15th</option>
+          <option value="*/2">Every other day (*/2)</option>
+          <option value="custom">Custom (type below)</option>
+        </select>
+        <input id="f-dom" class="mono" type="text" value="*" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="e-dom hint-dom">
+        <p class="hint" id="hint-dom">Days that do not exist in a month (e.g. 31 in February) simply never run that month.</p>
+        <p class="error" id="e-dom" role="alert" hidden></p>
+      </div>
+      <div>
+        <label for="f-month">Month (1–12)</label>
+        <select id="p-month" aria-label="Month preset">
+          <option value="*" selected>Every month (*)</option>
+          <option value="*/3">Every 3 months (*/3)</option>
+          <option value="1">January only</option>
+          <option value="1,7">January and July</option>
+          <option value="custom">Custom (type below)</option>
+        </select>
+        <input id="f-month" class="mono" type="text" value="*" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="e-month hint-month">
+        <p class="hint" id="hint-month">1 is January, 12 is December.</p>
+        <p class="error" id="e-month" role="alert" hidden></p>
+      </div>
+      <div>
+        <label for="f-dow">Day of week (0–7)</label>
+        <select id="p-dow" aria-label="Day of week preset">
+          <option value="*">Every day (*)</option>
+          <option value="1-5" selected>Weekdays, Mon–Fri (1-5)</option>
+          <option value="0,6">Weekends, Sun &amp; Sat (0,6)</option>
+          <option value="1">Mondays only</option>
+          <option value="0">Sundays only</option>
+          <option value="custom">Custom (type below)</option>
+        </select>
+        <input id="f-dow" class="mono" type="text" value="1-5" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="e-dow hint-dow">
+        <p class="hint" id="hint-dow">0 and 7 are both Sunday; 1 is Monday, 6 is Saturday.</p>
+        <p class="error" id="e-dow" role="alert" hidden></p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Or paste an existing expression</legend>
+    <label for="paste">Cron expression to explain</label>
+    <div class="expr-row">
+      <input id="paste" class="mono" type="text" maxlength="200" placeholder="e.g. 30 4 1,15 * 5" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px">
+      <button type="button" id="apply-paste">Explain it</button>
+    </div>
+    <p class="hint">Five fields, or a shorthand such as <span class="mono">@daily</span>, <span class="mono">@hourly</span>, <span class="mono">@weekly</span> or <span class="mono">@monthly</span>. Applying it fills in the fields above.</p>
+    <p class="error" id="e-paste" role="alert" hidden></p>
+  </fieldset>
+
+  <div aria-live="polite">
+    <h3>Your expression</h3>
+    <div class="expr-row">
+      <span class="expr" id="out-expr">—</span>
+      <button type="button" id="copy-expr">Copy expression</button>
+      <span id="copy-expr-status" role="status"></span>
+    </div>
+    <div class="verdict" id="out-explain"></div>
+    <h3>Next five run times</h3>
+    <p class="hint" id="out-tz"></p>
+    <ol class="runs" id="out-runs"></ol>
+    <p class="hint" id="out-runs-note"></p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Field reference</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Position</th><th>Field</th><th>Allowed values</th><th>Example</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Minute</td><td>0–59</td><td class="mono">*/15</td><td>Every 15 minutes (at :00, :15, :30, :45)</td></tr>
+      <tr><td>2</td><td>Hour</td><td>0–23</td><td class="mono">9-17</td><td>Every hour from 09:00 to 17:00</td></tr>
+      <tr><td>3</td><td>Day of month</td><td>1–31</td><td class="mono">1,15</td><td>On the 1st and the 15th</td></tr>
+      <tr><td>4</td><td>Month</td><td>1–12</td><td class="mono">1,7</td><td>In January and July</td></tr>
+      <tr><td>5</td><td>Day of week</td><td>0–7 (0 and 7 = Sunday)</td><td class="mono">1-5</td><td>Monday to Friday</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>How to use</h2>
+  <ol>
+    <li>Pick a common preset, or set each of the five fields using its dropdown or by typing your own value.</li>
+    <li>Each field accepts <span class="mono">*</span> (every value), a step such as <span class="mono">*/15</span> (every 15th value), a range such as <span class="mono">9-17</span>, a list such as <span class="mono">1,15</span>, and combinations such as <span class="mono">0-30/10</span> or <span class="mono">1,10-12,20</span>.</li>
+    <li>Read the plain-English explanation and the next five run times to check the schedule does what you expect, then copy the expression into your crontab or scheduler.</li>
+    <li>Already have an expression? Paste it into the box above to have it explained and its next runs listed.</li>
+  </ol>
+  <h3>The day-of-month / day-of-week rule (the famous cron gotcha)</h3>
+  <p>Standard cron treats the two day fields specially. If <em>both</em> day of month and day of week are restricted (neither is <span class="mono">*</span>), the job runs when <em>either</em> field matches — an OR, not an AND. So <span class="mono">0 0 1 * 1</span> runs at midnight on the 1st of every month <em>and</em> at midnight every Monday, not only on Mondays that fall on the 1st. If only one of the two fields is restricted, that field alone decides the day. One subtlety: cron checks whether a day field <em>starts</em> with <span class="mono">*</span>, so a step such as <span class="mono">*/2</span> in the day-of-month field still counts as a star and combines with the day-of-week field by AND — <span class="mono">0 9 */2 * 1</span> means Mondays that fall on an odd-numbered date, whereas <span class="mono">0 9 1-31/2 * 1</span> (same dates, no leading star) triggers the OR rule. This tool follows that behaviour too. This tool follows the standard rule, and its explanation and next-run list show the OR behaviour whenever both fields are restricted. If you truly need “the first Monday of the month”, plain cron cannot express it directly — schedule it weekly and test the date inside your script, or use a scheduler with richer rules.</p>
+  <h3>How the next run times are worked out</h3>
+  <p>The tool steps forward minute by minute from the next whole minute, checking each candidate against all five fields (with the OR rule above), and collects the first five matches. The search stops after roughly two years, so a very rare schedule — 29 February, say — may show fewer than five runs, and an impossible one such as 30 February shows none. Times are calculated in your browser's local timezone, which is also the timezone most servers' cron uses unless configured otherwise.</p>
+</section>
+
+<section class="card">
+  <h2>Frequently asked questions</h2>
+  <h3>What does <span class="mono">0 0 1 * 1</span> actually do? I wanted the first Monday.</h3>
+  <p>It runs at midnight on the 1st of the month and at midnight on every Monday, because when both day fields are restricted cron uses OR logic (see the guide above). For the first Monday, run a weekly Monday job and have the script exit unless the day of the month is 7 or less.</p>
+  <h3>Is Sunday 0 or 7?</h3>
+  <p>Both. Standard cron accepts 0 and 7 for Sunday, so <span class="mono">0</span>, <span class="mono">7</span> and the range <span class="mono">5-7</span> (Friday, Saturday, Sunday) all work. This tool accepts both and treats them as the same day; 0 is the more common convention in examples.</p>
+  <h3>Which timezone will my job run in?</h3>
+  <p>On a typical Linux server, cron uses the server's local timezone, which may be UTC even if you are not. The next-run times here use your browser's timezone so you can sanity-check the pattern, but always confirm the timezone of the machine or service that will actually run the job — and remember daylight-saving changes can make a local-time job run twice, or not at all, on the changeover night.</p>
+  <h3>What do steps like <span class="mono">*/15</span> and <span class="mono">2-10/2</span> mean?</h3>
+  <p>A step picks every nth value in the range before the slash. <span class="mono">*/15</span> in the minute field means minutes 0, 15, 30 and 45. <span class="mono">2-10/2</span> means 2, 4, 6, 8 and 10. A single number with a step, such as <span class="mono">5/15</span>, is read by many schedulers as “from 5 to the maximum, every 15”, but some cron implementations reject that form — write <span class="mono">5-59/15</span> instead for maximum compatibility.</p>
+  <h3>Why does my monthly job on the 31st skip some months?</h3>
+  <p>Because those months have no 31st day. Cron does not roll over to the 1st of the next month; the job simply does not run. If you need “the last day of the month”, schedule it for the 28th–31st and test inside the script whether tomorrow is a new month, or use a scheduler that supports that rule.</p>
+  <h3>Does this tool support seconds, years, or names like JAN and MON?</h3>
+  <p>No — it covers the classic five-field format used by Linux cron and most schedulers. Some systems (Quartz, some cloud schedulers) add a seconds or year field, and some accept three-letter names; check your scheduler's documentation before pasting an expression built here into one of those.</p>
+</section>
+
+<section class="card">
+  <h2>Embed this tool</h2>
+  <p>Add this builder to your own page. The snippet below loads it from FreeOpenSourceTools.com and includes a credit link.</p>
+  <label for="embed-code">Embed code</label>
+  <textarea id="embed-code" readonly></textarea>
+  <p><button type="button" id="copy-embed">Copy embed code</button> <span id="copy-status" role="status"></span></p>
+</section>
+</main>
+
+<footer>
+  <p>Cron Expression Builder &amp; Explainer — free and open source under the MIT licence.<br>
+  Built by <a href="https://freeopensourcetools.com/cron-expression-builder/">FreeOpenSourceTools.com</a>. Always double-check a schedule against your server's timezone before relying on it.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+const ToolCore = (() => {
+  const FIELDS = [
+    { key: "minute", label: "Minute",       min: 0, max: 59 },
+    { key: "hour",   label: "Hour",         min: 0, max: 23 },
+    { key: "dom",    label: "Day of month", min: 1, max: 31 },
+    { key: "month",  label: "Month",        min: 1, max: 12 },
+    { key: "dow",    label: "Day of week",  min: 0, max: 7 }
+  ];
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const ALIASES = {
+    "@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *", "@monthly": "0 0 1 * *",
+    "@weekly": "0 0 * * 0", "@daily": "0 0 * * *", "@midnight": "0 0 * * *",
+    "@hourly": "0 * * * *"
+  };
+  const MAX_FIELD_LEN = 60;
+  const MAX_EXPR_LEN = 200;
+  const MAX_SEARCH_MINUTES = 2 * 366 * 24 * 60; // roughly two years
+
+  function normalise(def, value) {
+    // Day of week: 7 is Sunday, same as 0.
+    return def.key === "dow" && value === 7 ? 0 : value;
+  }
+
+  // Parse one cron field. Returns { text, values (sorted array), valueSet,
+  // restricted, parts, error } — error is null when valid.
+  function parseField(rawText, def) {
+    const text = String(rawText == null ? "" : rawText).slice(0, MAX_FIELD_LEN).trim();
+    const fail = (msg) => ({ text, values: [], valueSet: new Set(), restricted: text !== "*", star: text.startsWith("*"), parts: [], error: def.label + ": " + msg });
+    if (!text) return fail("field is empty.");
+    if (/\s/.test(text)) return fail("remove the spaces — one field must not contain spaces.");
+
+    const values = new Set();
+    const parts = [];
+    const items = text.split(",");
+    for (const item of items) {
+      if (!item) return fail("empty item in list (check for a stray comma).");
+      const slash = item.split("/");
+      if (slash.length > 2) return fail("“" + item + "” has more than one “/”.");
+      const base = slash[0];
+      let step = 1;
+      if (slash.length === 2) {
+        if (!/^\d+$/.test(slash[1])) return fail("step in “" + item + "” must be a whole number.");
+        step = parseInt(slash[1], 10);
+        if (step < 1) return fail("step in “" + item + "” must be at least 1.");
+        if (step > def.max - def.min + 1) return fail("step " + step + " in “" + item + "” is larger than the whole " + def.label.toLowerCase() + " range (" + def.min + "–" + def.max + ").");
+      }
+      let lo, hi, kind;
+      if (base === "*") {
+        lo = def.min; hi = def.max; kind = slash.length === 2 ? "step" : "all";
+      } else if (/^\d+$/.test(base)) {
+        lo = parseInt(base, 10);
+        hi = slash.length === 2 ? def.max : lo; // "5/15" means 5-max every 15
+        kind = slash.length === 2 ? "from-step" : "single";
+      } else {
+        const m = base.match(/^(\d+)-(\d+)$/);
+        if (!m) return fail("“" + item + "” is not a number, range, “*” or step this tool understands.");
+        lo = parseInt(m[1], 10); hi = parseInt(m[2], 10);
+        kind = slash.length === 2 ? "range-step" : "range";
+        if (lo > hi) return fail("range “" + base + "” is reversed — the start must not be greater than the end.");
+      }
+      if (lo < def.min || lo > def.max) return fail(lo + " is out of range (" + def.min + "–" + def.max + ").");
+      if (hi < def.min || hi > def.max) return fail(hi + " is out of range (" + def.min + "–" + def.max + ").");
+      for (let v = lo; v <= hi; v += step) values.add(normalise(def, v));
+      parts.push({ kind, lo, hi, step, text: item });
+    }
+    const sorted = Array.from(values).sort((a, b) => a - b);
+    return { text, values: sorted, valueSet: new Set(sorted), restricted: text !== "*", star: text.startsWith("*"), parts, error: null };
+  }
+
+  // Parse a full expression. Returns { expression, fields, errors } where
+  // fields is an array of 5 parseField results (or null if unusable).
+  function parseExpression(raw) {
+    let text = String(raw == null ? "" : raw).slice(0, MAX_EXPR_LEN).trim();
+    if (Object.prototype.hasOwnProperty.call(ALIASES, text.toLowerCase())) {
+      text = ALIASES[text.toLowerCase()];
+    }
+    if (!text) return { expression: "", fields: null, errors: ["Expression is empty."] };
+    const tokens = text.split(/\s+/);
+    if (tokens.length !== 5) {
+      return { expression: text, fields: null,
+        errors: ["Expected 5 fields (minute hour day-of-month month day-of-week) but found " + tokens.length + "."] };
+    }
+    const fields = tokens.map((tok, i) => parseField(tok, FIELDS[i]));
+    const errors = fields.filter((f) => f.error).map((f) => f.error);
+    return { expression: tokens.join(" "), fields, errors };
+  }
+
+  function joinList(items) {
+    if (items.length === 1) return items[0];
+    if (items.length === 2) return items[0] + " and " + items[1];
+    return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
+  }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function ordinal(n) {
+    const s = ["th", "st", "nd", "rd"], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+  function dayName(v) { return DAYS[v === 7 ? 0 : v]; }
+
+  // Describe one parsed field's values in words, e.g. for lists/ranges.
+  function describeValues(field, def) {
+    const vals = field.values;
+    const name = (v) => def.key === "month" ? MONTHS[v - 1]
+      : def.key === "dow" ? dayName(v)
+      : def.key === "dom" ? "the " + ordinal(v)
+      : String(v);
+    // A single contiguous range reads better as "X through Y". Use the
+    // original endpoints so a day-of-week range like 5-7 reads
+    // "Friday through Sunday" (7 normalises to 0 in the value set).
+    if (def.key === "dow" && vals.length === 7) return "Sunday through Saturday";
+    if (field.parts.length === 1 && (field.parts[0].kind === "range") && vals.length > 2) {
+      return name(field.parts[0].lo) + " through " + name(field.parts[0].hi);
+    }
+    return joinList(vals.map(name));
+  }
+
+  // Day-of-week phrase with sensible plurals: "Mondays", but
+  // "Monday and Wednesday" and "Monday through Friday".
+  function describeDow(field) {
+    if (field.values.length === 1) return dayName(field.values[0]) + "s";
+    return describeValues(field, FIELDS[4]);
+  }
+
+  function explainFields(fields) {
+    const [minute, hour, dom, month, dow] = fields;
+    let timePart;
+    const single = (f) => f.parts.length === 1 && f.parts[0].kind === "single";
+    if (!minute.restricted && !hour.restricted) {
+      timePart = "every minute";
+    } else if (minute.parts.length === 1 && minute.parts[0].kind === "step" && !hour.restricted) {
+      timePart = "every " + minute.parts[0].step + " minutes";
+    } else if (single(minute) && single(hour)) {
+      timePart = "at " + pad2(hour.values[0]) + ":" + pad2(minute.values[0]);
+    } else if (single(minute) && !hour.restricted) {
+      timePart = "at minute " + minute.values[0] + " past every hour";
+    } else if (!minute.restricted && single(hour)) {
+      timePart = "every minute during the " + pad2(hour.values[0]) + ":00 hour";
+    } else {
+      const minDesc = !minute.restricted ? "every minute"
+        : minute.parts.length === 1 && minute.parts[0].kind === "step" ? "every " + minute.parts[0].step + " minutes"
+        : "at minute" + (minute.values.length > 1 ? "s " : " ") + describeValues(minute, FIELDS[0]);
+      const hourDesc = !hour.restricted ? "of every hour"
+        : hour.parts.length === 1 && hour.parts[0].kind === "step" ? "of every " + hour.parts[0].step + " hours"
+        : "during hour" + (hour.values.length > 1 ? "s " : " ") + describeValues(hour, FIELDS[1]);
+      timePart = minDesc + " " + hourDesc;
+    }
+
+    const domDesc = () => (dom.parts.length === 1 && dom.parts[0].kind === "step")
+      ? "every " + dom.parts[0].step + " days of the month (the " +
+        dom.values.slice(0, 3).map(ordinal).join(", ") + ", …)"
+      : describeValues(dom, FIELDS[2]) + " of the month";
+    let dayPart = "";
+    if (dom.restricted && dow.restricted && !dom.star && !dow.star) {
+      dayPart = "on " + domDesc() + " or on " +
+        describeDow(dow) + " (either match runs it — the day-of-month / day-of-week OR rule)";
+    } else if (dom.restricted && dow.restricted) {
+      // One day field starts with "*" (e.g. */2): cron combines by AND.
+      dayPart = "on " + describeDow(dow) + " that fall on " + domDesc() +
+        " (a day field starting with “*” combines by AND, not OR)";
+    } else if (dom.restricted) {
+      dayPart = "on " + domDesc();
+    } else if (dow.restricted) {
+      dayPart = "on " + describeDow(dow);
+    }
+
+    let monthPart = "";
+    if (month.restricted) {
+      monthPart = month.parts.length === 1 && month.parts[0].kind === "step"
+        ? "in every " + month.parts[0].step + " months"
+        : "in " + describeValues(month, FIELDS[3]);
+    }
+
+    const bits = [timePart, dayPart, monthPart].filter(Boolean);
+    let sentence = "Runs " + bits.join(", ") + ".";
+    if (!dayPart && !monthPart && timePart === "every minute") sentence = "Runs every minute, every day.";
+    return sentence;
+  }
+
+  function explainExpression(raw) {
+    const parsed = parseExpression(raw);
+    if (parsed.errors.length) return { ok: false, errors: parsed.errors, explanation: null, parsed };
+    return { ok: true, errors: [], explanation: explainFields(parsed.fields), parsed };
+  }
+
+  function matches(fields, date) {
+    const [minute, hour, dom, month, dow] = fields;
+    // Cheapest/most selective checks first, so rare schedules stay fast.
+    if (!month.valueSet.has(date.getMonth() + 1)) return false;
+    const domMatch = dom.valueSet.has(date.getDate());
+    const dowMatch = dow.valueSet.has(date.getDay());
+    // Standard cron (Vixie/cronie): the OR rule applies only when
+    // neither day field starts with "*". A star-step such as */2 still
+    // counts as a star here, so it combines with the other field by AND.
+    const dayMatch = (!dom.star && !dow.star) ? (domMatch || dowMatch) : (domMatch && dowMatch);
+    if (!dayMatch) return false;
+    if (!hour.valueSet.has(date.getHours())) return false;
+    return minute.valueSet.has(date.getMinutes());
+  }
+
+  // Next `count` run times strictly after `from`, stepping minute by
+  // minute with a cap of roughly two years. Returns an array of Dates
+  // (possibly fewer than count for rare or impossible schedules).
+  function nextRuns(parsedOrExpr, from, count) {
+    const parsed = typeof parsedOrExpr === "string" ? parseExpression(parsedOrExpr) : parsedOrExpr;
+    if (!parsed || !parsed.fields || parsed.errors.length) return [];
+    const wanted = Math.min(50, Math.max(1, count || 5));
+    const start = from instanceof Date ? new Date(from.getTime()) : new Date();
+    start.setSeconds(0, 0);
+    start.setMinutes(start.getMinutes() + 1);
+    const runs = [];
+    const cursor = new Date(start.getTime());
+    for (let i = 0; i < MAX_SEARCH_MINUTES && runs.length < wanted; i++) {
+      if (matches(parsed.fields, cursor)) runs.push(new Date(cursor.getTime()));
+      cursor.setMinutes(cursor.getMinutes() + 1);
+    }
+    return runs;
+  }
+
+  return { FIELDS, MONTHS, DAYS, ALIASES, MAX_SEARCH_MINUTES,
+    parseField, parseExpression, explainFields, explainExpression, matches, nextRuns };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = ToolCore;
+
+if (typeof document !== "undefined") {
+  const $ = (id) => document.getElementById(id);
+  const keys = ["minute", "hour", "dom", "month", "dow"];
+  const inputs = keys.map((k) => $("f-" + k));
+  const selects = keys.map((k) => $("p-" + k));
+  const errorEls = keys.map((k) => $("e-" + k));
+
+  const embed = '<iframe src="https://freeopensourcetools.com/cron-expression-builder/" width="100%" height="720" style="border:0" loading="lazy" title="Cron Expression Builder and Explainer"></iframe>\n<p><a href="https://freeopensourcetools.com/cron-expression-builder/">Cron Expression Builder &amp; Explainer</a> by FreeOpenSourceTools.com</p>';
+  $("embed-code").value = embed;
+
+  function copyText(text, statusEl, fallbackEl) {
+    const done = () => { statusEl.textContent = "Copied."; };
+    const fallback = () => {
+      if (fallbackEl) { fallbackEl.select(); statusEl.textContent = "Select the text and copy it manually."; }
+      else statusEl.textContent = "Copy failed — select the expression and copy it manually.";
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+  $("copy-embed").addEventListener("click", () => copyText(embed, $("copy-status"), $("embed-code")));
+  $("copy-expr").addEventListener("click", () => {
+    const expr = $("out-expr").textContent;
+    if (expr && expr !== "—") copyText(expr, $("copy-expr-status"), null);
+  });
+
+  function syncSelect(i) {
+    const value = inputs[i].value.trim();
+    const options = Array.from(selects[i].options).map((o) => o.value);
+    selects[i].value = options.includes(value) ? value : "custom";
+  }
+  function syncPreset() {
+    const expr = inputs.map((el) => el.value.trim()).join(" ");
+    const options = Array.from($("preset").options).map((o) => o.value);
+    $("preset").value = options.includes(expr) ? expr : "custom";
+  }
+
+  function update() {
+    inputs.forEach((el) => { if (el.value.length > 60) el.value = el.value.slice(0, 60); });
+    const tokens = inputs.map((el) => el.value.trim());
+    const parsed = ToolCore.parseExpression(tokens.join(" "));
+    const fields = parsed.fields || tokens.map((tok, i) => ToolCore.parseField(tok, ToolCore.FIELDS[i]));
+
+    fields.forEach((field, i) => {
+      errorEls[i].hidden = !field.error;
+      errorEls[i].textContent = field.error || "";
+      inputs[i].setAttribute("aria-invalid", field.error ? "true" : "false");
+      syncSelect(i);
+    });
+    syncPreset();
+
+    const explainEl = $("out-explain");
+    const runsEl = $("out-runs");
+    while (runsEl.firstChild) runsEl.removeChild(runsEl.firstChild);
+    $("out-runs-note").textContent = "";
+
+    if (parsed.errors.length) {
+      $("out-expr").textContent = "—";
+      $("copy-expr").disabled = true;
+      explainEl.className = "verdict bad";
+      explainEl.textContent = "Fix the highlighted field" + (parsed.errors.length > 1 ? "s" : "") +
+        " above — the schedule cannot run as written.";
+      $("out-tz").textContent = "";
+      return;
+    }
+
+    $("out-expr").textContent = parsed.expression;
+    $("copy-expr").disabled = false;
+    explainEl.className = "verdict";
+    explainEl.textContent = ToolCore.explainFields(parsed.fields);
+
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
+    $("out-tz").textContent = "In your local timezone" + (tz ? " (" + tz + ")" : "") +
+      ", starting from now. Confirm your server uses the same timezone before relying on these.";
+    const runs = ToolCore.nextRuns(parsed, new Date(), 5);
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      weekday: "short", day: "numeric", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hour12: false
+    });
+    runs.forEach((d) => {
+      const li = document.createElement("li");
+      li.textContent = fmt.format(d);
+      runsEl.appendChild(li);
+    });
+    if (runs.length < 5) {
+      $("out-runs-note").textContent = runs.length === 0
+        ? "No run found in the next two years — this schedule may be impossible (for example, 30 February) or rarer than the search window."
+        : "Only " + runs.length + " run" + (runs.length === 1 ? "" : "s") +
+          " found within the next two years; this is a very rare schedule (for example, 29 February).";
+    }
+  }
+
+  selects.forEach((sel, i) => {
+    sel.addEventListener("change", () => {
+      if (sel.value !== "custom") { inputs[i].value = sel.value; update(); }
+      else inputs[i].focus();
+    });
+  });
+  inputs.forEach((el) => el.addEventListener("input", update));
+  $("preset").addEventListener("change", () => {
+    const value = $("preset").value;
+    if (value === "custom") return;
+    value.split(" ").forEach((tok, i) => { inputs[i].value = tok; });
+    update();
+  });
+  $("apply-paste").addEventListener("click", () => {
+    const raw = $("paste").value.slice(0, 200);
+    const parsed = ToolCore.parseExpression(raw);
+    const errEl = $("e-paste");
+    if (!parsed.fields) {
+      errEl.hidden = false;
+      errEl.textContent = parsed.errors.join(" ");
+      return;
+    }
+    errEl.hidden = true;
+    errEl.textContent = "";
+    parsed.fields.forEach((field, i) => { inputs[i].value = field.text; });
+    update();
+  });
+  $("paste").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("apply-paste").click(); }
+  });
+
+  update();
+}
+</script>
+</body>
+</html>
